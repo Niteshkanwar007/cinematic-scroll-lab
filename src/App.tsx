@@ -1,104 +1,213 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUpRight, ArrowRight, Menu, X, Volume2, VolumeX } from 'lucide-react'
+import { Canvas, useFrame } from '@react-three/fiber'
+import { Float } from '@react-three/drei'
+import * as THREE from 'three'
+import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const frames = [
-  'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=2200&q=90',
-  'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=2200&q=90',
-  'https://images.unsplash.com/photo-150373차?auto=format&fit=crop&w=2200&q=90',
-]
+const finishes = [
+  { id: 'graphite', name: 'Graphite', code: '01', colour: '#a9b0a6', note: 'A quiet, architectural finish. Brushed aluminium with a deep, satin seal.' },
+  { id: 'champagne', name: 'Champagne', code: '02', colour: '#c9a879', note: 'Warm metal, softened by a fine directional grain and a muted glow.' },
+  { id: 'moss', name: 'Moss', code: '03', colour: '#a6b77a', note: 'A mineral green with a tactile, low-sheen surface.' },
+] as const
+
+type FinishId = (typeof finishes)[number]['id']
 
 const chapters = [
-  { number: '01', title: 'The silhouette', copy: 'Every line has a reason. Every surface, a purpose.', stat: '0.27', unit: 'DRAG COEFFICIENT' },
-  { number: '02', title: 'The discipline', copy: 'Nothing added without intent. Nothing removed without consequence.', stat: '620', unit: 'HORSEPOWER' },
-  { number: '03', title: 'The response', copy: 'A conversation between instinct, engineering and the road.', stat: '3.1', unit: 'SECONDS · 0–100 KM/H' },
+  {
+    number: '01',
+    overline: 'THE STRUCTURE',
+    title: 'A line, held in balance.',
+    copy: 'A continuous aluminium arc carries the light. The geometry is deliberate, the footprint is restrained, and every junction has a reason to exist.',
+    detail: 'FORM / PRECISION-FORMED ALUMINIUM',
+  },
+  {
+    number: '02',
+    overline: 'THE ATMOSPHERE',
+    title: 'Warmth without glare.',
+    copy: 'A softly diffused optical core gives the object its character. Light settles into a room rather than competing with it.',
+    detail: 'LIGHT / 2700K WARM WHITE',
+  },
+  {
+    number: '03',
+    overline: 'THE INTERACTION',
+    title: 'Control, reduced to touch.',
+    copy: 'No visible switches. A considered touch is enough to move from a focused pool of light to a quieter ambient setting.',
+    detail: 'TOUCH / THREE-STEP DIMMING',
+  },
 ]
+
+function LampSculpture({ colour, progressRef }: { colour: string; progressRef?: { current: number } }) {
+  const assembly = useRef<THREE.Group>(null)
+  const outerRing = useRef<THREE.Mesh>(null)
+
+  useFrame((state, delta) => {
+    const scroll = progressRef?.current ?? 0
+    if (assembly.current) {
+      const targetY = state.pointer.x * 0.28 + scroll * Math.PI * 1.45
+      const targetX = -state.pointer.y * 0.16 + Math.sin(scroll * Math.PI) * 0.12
+      assembly.current.rotation.y = THREE.MathUtils.damp(assembly.current.rotation.y, targetY, 3.2, delta)
+      assembly.current.rotation.x = THREE.MathUtils.damp(assembly.current.rotation.x, targetX, 3.2, delta)
+      assembly.current.position.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.035
+    }
+    if (outerRing.current) {
+      outerRing.current.rotation.z = Math.sin(state.clock.elapsedTime * 0.35 + scroll) * 0.035
+    }
+  })
+
+  return (
+    <>
+      <ambientLight intensity={0.72} />
+      <directionalLight position={[4, 5, 5]} intensity={2.2} />
+      <directionalLight position={[-4, 1, -3]} intensity={1.1} color="#b8c5aa" />
+      <pointLight position={[0, 0.7, 2]} intensity={1.3} distance={5} color={colour} />
+      <group ref={assembly}>
+        <Float speed={1.05} rotationIntensity={0.07} floatIntensity={0.13}>
+          <mesh position={[0, -1.22, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.76, 0.83, 0.18, 96]} />
+            <meshPhysicalMaterial color="#20251f" metalness={0.78} roughness={0.24} clearcoat={0.65} />
+          </mesh>
+          <mesh position={[0, -1.115, 0]} castShadow>
+            <cylinderGeometry args={[0.68, 0.68, 0.035, 96]} />
+            <meshStandardMaterial color={colour} metalness={0.85} roughness={0.22} />
+          </mesh>
+          <mesh position={[0, -0.43, 0]} castShadow>
+            <cylinderGeometry args={[0.038, 0.055, 1.34, 32]} />
+            <meshPhysicalMaterial color="#9ba39a" metalness={0.86} roughness={0.19} clearcoat={1} />
+          </mesh>
+          <mesh ref={outerRing} position={[0, 0.56, 0]} castShadow>
+            <torusGeometry args={[0.82, 0.055, 24, 120]} />
+            <meshPhysicalMaterial color={colour} metalness={0.84} roughness={0.17} clearcoat={1} clearcoatRoughness={0.12} />
+          </mesh>
+          <mesh position={[0, 0.56, -0.012]}>
+            <torusGeometry args={[0.735, 0.012, 16, 100]} />
+            <meshBasicMaterial color={colour} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.56, 0.02]}>
+            <sphereGeometry args={[0.285, 48, 48]} />
+            <meshPhysicalMaterial color="#f7edd5" emissive="#e9b978" emissiveIntensity={0.9} roughness={0.16} metalness={0.05} transmission={0.12} thickness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.56, -0.06]}>
+            <torusGeometry args={[0.35, 0.012, 12, 80]} />
+            <meshStandardMaterial color="#d8d2c1" metalness={0.7} roughness={0.28} />
+          </mesh>
+          <mesh position={[0, -1.015, 0]}>
+            <torusGeometry args={[0.57, 0.012, 12, 96]} />
+            <meshStandardMaterial color={colour} metalness={0.82} roughness={0.24} />
+          </mesh>
+        </Float>
+      </group>
+    </>
+  )
+}
+
+function SculptureCanvas({ colour, progressRef, className }: { colour: string; progressRef?: { current: number }; className: string }) {
+  return (
+    <Canvas
+      className={className}
+      camera={{ position: [0, 0.08, 5.65], fov: 36 }}
+      dpr={[1, 1.4]}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    >
+      <LampSculpture colour={colour} progressRef={progressRef} />
+    </Canvas>
+  )
+}
 
 function App() {
   const root = useRef<HTMLDivElement>(null)
-  const heroImage = useRef<HTMLDivElement>(null)
-  const sequenceImage = useRef<HTMLDivElement>(null)
-  const sequenceCanvas = useRef<HTMLCanvasElement>(null)
+  const storyProgress = useRef(0)
+  const activeChapterRef = useRef(0)
+  const progressBar = useRef<HTMLSpanElement>(null)
+  const progressLabel = useRef<HTMLSpanElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [muted, setMuted] = useState(true)
-  const [progress, setProgress] = useState(0)
+  const [finishId, setFinishId] = useState<FinishId>('graphite')
   const [activeChapter, setActiveChapter] = useState(0)
+  const selectedFinish = finishes.find((finish) => finish.id === finishId) ?? finishes[0]
 
   useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.9 })
-    lenis.on('scroll', ScrollTrigger.update)
-    const tick = (time: number) => lenis.raf(time * 1000)
-    gsap.ticker.add(tick)
-    gsap.ticker.lagSmoothing(0)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const lenis = reducedMotion ? null : new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.88 })
+    const tick = (time: number) => lenis?.raf(time * 1000)
 
-    const ctx = gsap.context(() => {
-      gsap.from('.hero-kicker, .hero-title, .hero-bottom', {
-        y: 28, opacity: 0, duration: 1.15, stagger: 0.12, ease: 'power3.out', delay: 0.15,
+    if (lenis) {
+      lenis.on('scroll', ScrollTrigger.update)
+      gsap.ticker.add(tick)
+      gsap.ticker.lagSmoothing(0)
+    }
+
+    const context = gsap.context(() => {
+      gsap.from('.hero-copy > *', {
+        y: 26,
+        opacity: 0,
+        duration: 1,
+        stagger: 0.12,
+        ease: 'power3.out',
+        delay: 0.12,
       })
-      gsap.to(heroImage.current, {
-        scale: 1.12, yPercent: 12, ease: 'none',
+      gsap.from('.hero-object-label', {
+        opacity: 0,
+        x: 18,
+        duration: 1,
+        delay: 0.7,
+        ease: 'power2.out',
+      })
+      gsap.to('.hero-index', {
+        y: 34,
+        opacity: 0.25,
+        ease: 'none',
         scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
       })
-      gsap.to('.hero-title', {
-        yPercent: 48, opacity: 0.15, ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true },
+      gsap.from('.idea-title, .idea-copy', {
+        y: 55,
+        opacity: 0,
+        stagger: 0.16,
+        duration: 0.95,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: '.idea', start: 'top 68%' },
       })
-      gsap.from('.intro-line', {
-        y: 70, opacity: 0, stagger: 0.1, duration: 1,
-        scrollTrigger: { trigger: '.intro', start: 'top 72%' },
+      gsap.from('.finish-copy, .finish-controls', {
+        y: 42,
+        opacity: 0,
+        stagger: 0.15,
+        duration: 0.85,
+        scrollTrigger: { trigger: '.finish-section', start: 'top 72%' },
       })
-      gsap.to(sequenceImage.current, {
-        scale: 1.08, ease: 'none',
-        scrollTrigger: { trigger: '.sequence', start: 'top bottom', end: 'bottom top', scrub: true },
-      })
-      gsap.from('.chapter-card', {
-        y: 50, opacity: 0, stagger: 0.14, duration: 0.8,
-        scrollTrigger: { trigger: '.chapters', start: 'top 72%' },
-      })
-      gsap.from('.manifesto-copy', {
-        y: 70, opacity: 0, duration: 1,
-        scrollTrigger: { trigger: '.manifesto', start: 'top 72%' },
-      })
-      gsap.to('.closing-image', {
-        scale: 1.1, ease: 'none',
-        scrollTrigger: { trigger: '.closing', start: 'top bottom', end: 'bottom bottom', scrub: true },
+      gsap.from('.spec-item', {
+        y: 35,
+        opacity: 0,
+        stagger: 0.1,
+        duration: 0.7,
+        scrollTrigger: { trigger: '.specifications', start: 'top 72%' },
       })
 
       ScrollTrigger.create({
-        trigger: '.sequence',
+        trigger: '.story-track',
         start: 'top top',
         end: 'bottom bottom',
-        onUpdate: self => {
-          setProgress(Math.round(self.progress * 100))
-          const index = Math.min(2, Math.floor(self.progress * 3))
-          setActiveChapter(index)
-          const canvas = sequenceCanvas.current
-          const image = canvas?.getContext('2d')
-          if (!canvas || !image) return
-          const w = canvas.width = canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2)
-          const h = canvas.height = canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 2)
-          image.clearRect(0, 0, w, h)
-          const source = new Image()
-          source.crossOrigin = 'anonymous'
-          source.src = frames[index]
-          source.onload = () => {
-            const scale = Math.max(w / source.width, h / source.height)
-            const sw = source.width * scale
-            const sh = source.height * scale
-            image.drawImage(source, (w - sw) / 2, (h - sh) / 2, sw, sh)
+        onUpdate: (self) => {
+          storyProgress.current = self.progress
+          const nextChapter = Math.min(2, Math.floor(self.progress * 3))
+          if (nextChapter !== activeChapterRef.current) {
+            activeChapterRef.current = nextChapter
+            setActiveChapter(nextChapter)
           }
+          if (progressBar.current) progressBar.current.style.width = (self.progress * 100) + '%'
+          if (progressLabel.current) progressLabel.current.textContent = String(Math.round(self.progress * 100)).padStart(2, '0') + '%'
         },
       })
     }, root)
 
     return () => {
-      ctx.revert()
-      gsap.ticker.remove(tick)
-      lenis.destroy()
+      context.revert()
+      if (lenis) {
+        gsap.ticker.remove(tick)
+        lenis.destroy()
+      }
     }
   }, [])
 
@@ -106,124 +215,157 @@ function App() {
 
   return (
     <div ref={root} className="site-shell">
-      <header className="header">
-        <a className="brand" href="#top" aria-label="Forme home">F<span>/</span>RME<span className="brand-dot">.</span></a>
-        <div className="header-centre">AN EXPLORATION OF FORM & FUNCTION</div>
-        <button className="menu-toggle" onClick={() => setMenuOpen(v => !v)} aria-label="Toggle menu">
-          {menuOpen ? <X size={18} /> : <Menu size={18} />}
-          <span>{menuOpen ? 'CLOSE' : 'MENU'}</span>
+      <header className="topbar">
+        <a className="wordmark" href="#top" aria-label="Eido home">EIDO<span>®</span></a>
+        <nav className="desktop-nav" aria-label="Main navigation">
+          <a href="#object">THE OBJECT</a>
+          <a href="#process">THE PROCESS</a>
+          <a href="#details">THE DETAILS</a>
+        </nav>
+        <a className="topbar-link" href="#contact">A NOTE TO THE STUDIO <ArrowUpRight size={14} /></a>
+        <button className="menu-toggle" onClick={() => setMenuOpen((open) => !open)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>
+          {menuOpen ? <X size={19} /> : <Menu size={19} />}
         </button>
       </header>
 
-      {menuOpen && <nav className="menu-panel">
-        <a href="#story" onClick={closeMenu}>The story <span>01</span></a>
-        <a href="#engineering" onClick={closeMenu}>Engineering <span>02</span></a>
-        <a href="#details" onClick={closeMenu}>Details <span>03</span></a>
-      </nav>}
+      {menuOpen && (
+        <nav className="mobile-menu" aria-label="Mobile navigation">
+          <a href="#object" onClick={closeMenu}>The object <span>01</span></a>
+          <a href="#process" onClick={closeMenu}>The process <span>02</span></a>
+          <a href="#details" onClick={closeMenu}>The details <span>03</span></a>
+          <a href="#contact" onClick={closeMenu}>Contact <span>↗</span></a>
+        </nav>
+      )}
 
       <main id="top">
-        <section className="hero">
-          <div className="hero-image" ref={heroImage} />
-          <div className="hero-shade" />
-          <div className="hero-content">
-            <p className="eyebrow hero-kicker"><span className="eyebrow-line" /> A STUDY IN MOTION <span>NO. 001 / 2026</span></p>
-            <h1 className="hero-title">DESIGNED<br /><em>TO</em> MOVE.</h1>
-            <div className="hero-bottom">
-              <p>Where engineering meets<br />the art of restraint.</p>
-              <a href="#story" className="round-link"><ArrowDown size={19} /><span className="sr-only">Scroll to discover</span></a>
-              <span className="vertical-note">SCROLL TO EXPLORE — 001</span>
+        <section className="hero" id="object">
+          <div className="hero-grid" />
+          <div className="hero-copy">
+            <p className="eyebrow"><span className="eyebrow-mark" /> INDEPENDENT OBJECT DESIGN <span className="eyebrow-index">SERIES 01 / 2026</span></p>
+            <h1>Light,<br /><em>in orbit.</em></h1>
+            <p className="hero-description">A sculptural lighting instrument, shaped around the quiet pleasure of being at home.</p>
+            <div className="hero-actions">
+              <a className="button-primary" href="#process">ENTER THE OBJECT <ArrowDown size={15} /></a>
+              <span className="hero-index">01 <i /> 03</span>
             </div>
           </div>
-          <div className="hero-index">01 <i /> 04</div>
+
+          <div className="hero-art">
+            <div className="art-halo art-halo-one" />
+            <div className="art-halo art-halo-two" />
+            <SculptureCanvas colour={selectedFinish.colour} className="hero-canvas" />
+            <div className="hero-object-label"><span>OBJECT Nº 01</span><strong>HALO / TABLE LIGHT</strong><i>DESIGNED TO FEEL DIFFERENT</i></div>
+            <div className="hero-coordinate">51°30'26.4"N<br />00°07'39.0"W</div>
+          </div>
+
+          <div className="hero-footerline">
+            <span>PRECISION-FORMED ALUMINIUM</span>
+            <span>2700K / WARM WHITE</span>
+            <span>DESIGNED FOR DAILY RITUAL</span>
+          </div>
+          <a className="scroll-cue" href="#idea"><span>SCROLL TO DISCOVER</span><ArrowDown size={14} /></a>
         </section>
 
-        <section className="intro section-pad" id="story">
-          <div className="section-label"><span>01 / THE PHILOSOPHY</span><span>FORM FOLLOWS FEELING</span></div>
-          <div className="intro-statement">
-            <p className="intro-line">Not made to be</p>
-            <p className="intro-line muted-line">looked at.</p>
-            <p className="intro-line">Made to be <em>felt.</em></p>
-          </div>
-          <div className="intro-foot">
-            <span>DESIGN IS NOT A FINISHING TOUCH.</span>
-            <p>It is the first decision. From the shape of a surface to the rhythm of a drive, every detail begins with a singular question: how should it feel?</p>
-          </div>
-        </section>
-
-        <section className="sequence" id="engineering">
-          <div className="sequence-sticky">
-            <div className="sequence-background" ref={sequenceImage}>
-              <canvas ref={sequenceCanvas} aria-label="Automotive visual sequence" />
+        <section className="idea" id="idea">
+          <div className="section-marker"><span>01 / A DIFFERENT KIND OF LIGHT</span><span>EIDO — OBJECTS WITH INTENTION</span></div>
+          <div className="idea-layout">
+            <h2 className="idea-title">Not another<br />thing in the room.<br /><em>A reason to pause.</em></h2>
+            <div className="idea-copy">
+              <span className="small-rule" />
+              <p>Good light changes how a room feels. The object that holds it should be just as considered.</p>
+              <p>HALO is a study in proportion, material and atmosphere. A precise architectural gesture, made softer by the light it carries.</p>
+              <a href="#details" className="inline-link">A CLOSER LOOK <ArrowUpRight size={15} /></a>
             </div>
-            <div className="sequence-overlay" />
-            <div className="sequence-top"><span>02 / ENGINEERED WITH INTENT</span><span>SCROLL-DRIVEN STUDY</span></div>
-            <div className="sequence-caption">
-              <span className="sequence-number">{chapters[activeChapter].number} / 03</span>
+          </div>
+          <div className="idea-baseline"><span>DESIGN PRINCIPLE / 001</span><span>LESS OBJECT. MORE PRESENCE.</span></div>
+        </section>
+
+        <section className="story-track" id="process">
+          <div className="story-sticky">
+            <div className="story-grid" />
+            <div className="story-topline"><span>02 / THE MAKING OF HALO</span><span>SCROLL-LED FORM STUDY</span></div>
+            <div className="story-object">
+              <div className="story-object-glow" />
+              <SculptureCanvas colour={selectedFinish.colour} progressRef={storyProgress} className="story-canvas" />
+              <span className="story-object-caption">HALO / FORM STUDY — 01:1</span>
+            </div>
+            <div className="story-copy" aria-live="polite">
+              <span className="chapter-overline">{chapters[activeChapter].number} / {chapters[activeChapter].overline}</span>
               <h2>{chapters[activeChapter].title}</h2>
               <p>{chapters[activeChapter].copy}</p>
-              <div className="sequence-stat"><strong>{chapters[activeChapter].stat}</strong><span>{chapters[activeChapter].unit}</span></div>
+              <span className="chapter-detail">{chapters[activeChapter].detail}</span>
             </div>
-            <div className="sequence-progress"><span style={{ width: progress + '%' }} /></div>
-            <div className="sequence-progress-label">{String(progress).padStart(2, '0')}%</div>
+            <div className="story-progress">
+              <div className="progress-track"><span ref={progressBar} /></div>
+              <span ref={progressLabel}>00%</span>
+            </div>
+            <div className="story-index"><span>FORM</span><span>ATMOSPHERE</span><span>INTUITION</span></div>
           </div>
         </section>
 
-        <section className="chapters section-pad" id="details">
-          <div className="section-label"><span>03 / THE DETAILS</span><span>NOTHING IS INCIDENTAL</span></div>
-          <div className="chapters-heading">
-            <h2>Precision is<br /><em>a feeling.</em></h2>
-            <p>Performance is measured in numbers. Character is found in the decisions between them.</p>
+        <section className="finish-section" id="details">
+          <div className="finish-visual">
+            <div className="finish-visual-grid" />
+            <div className="finish-visual-note"><span>HALO / 01</span><span>FINISH STUDY</span></div>
+            <SculptureCanvas colour={selectedFinish.colour} className="finish-canvas" />
+            <div className="finish-caption"><span>SELECTED FINISH</span><strong>{selectedFinish.name.toUpperCase()}</strong></div>
           </div>
-          <div className="chapter-grid">
-            <article className="chapter-card">
-              <span className="card-index">01 — AERODYNAMICS</span>
-              <div className="detail-image detail-one" />
-              <h3>Air, shaped.</h3>
-              <p>Every contour negotiates with the invisible. The result is a form that moves through resistance, not against it.</p>
-              <span className="card-arrow"><ArrowUpRight size={18} /></span>
-            </article>
-            <article className="chapter-card">
-              <span className="card-index">02 — MATERIALITY</span>
-              <div className="detail-image detail-two" />
-              <h3>Less, considered.</h3>
-              <p>Material is never decoration. It is weight, touch, response and the quiet confidence of knowing when to stop.</p>
-              <span className="card-arrow"><ArrowUpRight size={18} /></span>
-            </article>
-            <article className="chapter-card">
-              <span className="card-index">03 — PERFORMANCE</span>
-              <div className="detail-image detail-three" />
-              <h3>Power, composed.</h3>
-              <p>Capability without theatre. The most meaningful performance is the kind you feel before you see.</p>
-              <span className="card-arrow"><ArrowUpRight size={18} /></span>
-            </article>
+          <div className="finish-copy">
+            <div className="section-marker dark-marker"><span>03 / MATERIAL LANGUAGE</span><span>THREE FINISHES</span></div>
+            <p className="eyebrow dark-eyebrow">MADE TO BE TOUCHED</p>
+            <h2>Material<br />has a <em>mood.</em></h2>
+            <p className="finish-description">The same quiet geometry, interpreted through three tactile surfaces. Choose a finish to see the object change.</p>
+            <div className="finish-controls" role="group" aria-label="Choose a finish">
+              {finishes.map((finish) => (
+                <button
+                  className={finishId === finish.id ? 'finish-option is-selected' : 'finish-option'}
+                  key={finish.id}
+                  onClick={() => setFinishId(finish.id)}
+                  aria-pressed={finishId === finish.id}
+                >
+                  <span className="finish-swatch" style={{ backgroundColor: finish.colour }} />
+                  <span className="finish-option-text"><small>{finish.code} / FINISH</small><strong>{finish.name}</strong></span>
+                  <span className="finish-check">{finishId === finish.id ? '●' : '○'}</span>
+                </button>
+              ))}
+            </div>
+            <p className="finish-note" aria-live="polite">{selectedFinish.note}</p>
+            <span className="finish-footnote">SURFACE / ANODISED ALUMINIUM · HAND-FINISHED</span>
           </div>
         </section>
 
-        <section className="manifesto section-pad">
-          <div className="manifesto-meta"><span>04 / THE PRINCIPLE</span><span>FORME JOURNAL — VOL. 01</span></div>
-          <div className="manifesto-copy">
-            <p className="manifesto-overline">A DIFFERENT KIND OF PRESENCE</p>
-            <h2>Power does not<br />need to <em>announce</em><br />itself.</h2>
-            <p className="manifesto-note">The strongest statement is often the one that leaves room for silence.</p>
+        <section className="specifications">
+          <div className="spec-heading">
+            <div className="section-marker"><span>04 / THE DETAILS</span><span>NOTHING INCIDENTAL</span></div>
+            <h2>Thought through.<br /><em>Down to the last line.</em></h2>
           </div>
-          <div className="manifesto-mark">F<span>/</span></div>
+          <div className="spec-grid">
+            <div className="spec-item"><span>01 / MATERIAL</span><strong>Aluminium</strong><p>Precision-formed body with a tactile, anodised finish.</p></div>
+            <div className="spec-item"><span>02 / LIGHT SOURCE</span><strong>2700 K</strong><p>Warm, diffused light designed for the softer hours.</p></div>
+            <div className="spec-item"><span>03 / INTERFACE</span><strong>Touch control</strong><p>Three considered light levels. No visible switchgear.</p></div>
+            <div className="spec-item"><span>04 / DESIGN LIFE</span><strong>Timeless form</strong><p>A restrained silhouette designed to stay relevant.</p></div>
+          </div>
+          <div className="detail-image-row">
+            <div className="detail-image detail-image-large"><span>01 / THE OBJECT IN ITS ELEMENT</span></div>
+            <div className="detail-image detail-image-small"><span>02 / LIGHT, WITHOUT THE NOISE</span></div>
+          </div>
         </section>
 
-        <section className="closing">
-          <div className="closing-image" />
-          <div className="closing-overlay" />
-          <div className="closing-content">
-            <span className="eyebrow"><span className="eyebrow-line" /> THE JOURNEY CONTINUES</span>
-            <h2>Stay in<br /><em>motion.</em></h2>
-            <a href="#top" className="text-link">BACK TO THE BEGINNING <ArrowUpRight size={16} /></a>
+        <section className="closing" id="contact">
+          <div className="closing-orbit" />
+          <div className="closing-copy">
+            <p className="eyebrow"><span className="eyebrow-mark" /> EIDO / OBJECT 01</p>
+            <h2>Make room<br />for <em>good light.</em></h2>
+            <a href="#object" className="closing-link">RETURN TO THE OBJECT <ArrowRight size={16} /></a>
           </div>
+          <div className="closing-side-note">DESIGNED WITH INTENTION<br />MADE TO LIVE WITH</div>
         </section>
       </main>
 
       <footer className="footer">
-        <a className="brand" href="#top">F<span>/</span>RME<span className="brand-dot">.</span></a>
-        <span>AN INDEPENDENT DIGITAL STUDY · 2026</span>
-        <span>DESIGNED TO MOVE <span className="footer-dot">●</span></span>
+        <a className="wordmark" href="#top">EIDO<span>®</span></a>
+        <span>AN INDEPENDENT DESIGN STUDY / 2026</span>
+        <span>FORM FOLLOWS FEELING <i>●</i></span>
       </footer>
     </div>
   )
