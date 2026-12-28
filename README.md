@@ -1,14 +1,25 @@
-# Cinematic Scroll Lab
+# EIDO — HALO / 01
 
-A portfolio of cinematic, scroll-driven web experiments. The first experience, **FORME — A Study in Motion**, explores editorial automotive art direction, pinned storytelling and scroll-linked canvas rendering.
+An immersive product-storytelling concept for a sculptural table light. Built as a portfolio experiment to demonstrate art direction, real-time 3D product presentation and scroll-led interaction.
+
+## Experience
+
+- Procedural 3D lamp sculpture built with Three.js, React Three Fiber and Drei.
+- Pointer-responsive object movement and scroll-progress-driven rotation.
+- Three selectable surface finishes that update the live 3D material.
+- Pinned, three-chapter product narrative powered by GSAP ScrollTrigger.
+- Lenis smooth scrolling synchronised with the GSAP ticker.
+- Responsive layouts and reduced-motion handling.
+- Editorial product details, material language and technical specification sections.
 
 ## Stack
 
-- React + TypeScript + Vite
+- React 19 + TypeScript
+- Vite
+- Three.js + React Three Fiber + Drei
 - GSAP + ScrollTrigger
-- Lenis smooth scrolling, driven by the GSAP ticker
-- Canvas rendering for the pinned visual sequence
-- Three.js, React Three Fiber and Drei available for experiments where interactive 3D is warranted
+- Lenis
+- Lucide icons
 
 ## Run locally
 
@@ -17,12 +28,12 @@ npm install
 npm run dev
 ```
 
-## Build
+## Production build
 
 ```bash
 npm run build
 ```
 
-## Notes
+## Project note
 
-This is an original portfolio demonstration, not a commissioned automotive brand website. Photography is loaded from Unsplash. The current scroll chapter transitions between three large-format visual states; a true frame-by-frame image sequence can be added using a licensed, optimised frame set.
+HALO / 01 is a fictional product concept created for this portfolio demonstration. Product specifications and design details are illustrative, not claims about a commercially available product.
